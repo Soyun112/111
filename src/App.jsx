@@ -5,6 +5,7 @@ import { shuffleArray } from './utils'
 import FlashCard from './components/FlashCard'
 import Controls from './components/Controls'
 import Login, { isAuthenticated } from './components/Login'
+import Quiz from './components/Quiz'
 import './App.css'
 
 const SUBJECTS = [
@@ -40,10 +41,54 @@ export default function App() {
     return <Login onSuccess={() => setAuthed(true)} />
   }
 
-  return <FlashcardApp />
+  return <MainApp />
 }
 
-function FlashcardApp() {
+function MainApp() {
+  const [mode, setMode] = useState('study') // study | quiz
+  const [jumpToConceptId, setJumpToConceptId] = useState(null)
+
+  const goToConcept = (conceptId) => {
+    setJumpToConceptId(conceptId)
+    setMode('study')
+  }
+
+  return (
+    <div className="app">
+      <div className="mode-tabs" role="tablist" aria-label="학습 모드">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'study'}
+          className={`mode-tab ${mode === 'study' ? 'active' : ''}`}
+          onClick={() => setMode('study')}
+        >
+          학습
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'quiz'}
+          className={`mode-tab ${mode === 'quiz' ? 'active' : ''}`}
+          onClick={() => setMode('quiz')}
+        >
+          퀴즈
+        </button>
+      </div>
+
+      {mode === 'study' ? (
+        <StudyMode
+          jumpToConceptId={jumpToConceptId}
+          onJumpHandled={() => setJumpToConceptId(null)}
+        />
+      ) : (
+        <Quiz onGoToConcept={goToConcept} />
+      )}
+    </div>
+  )
+}
+
+function StudyMode({ jumpToConceptId, onJumpHandled }) {
   const [subject, setSubject] = useState('all')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [favorites, setFavorites] = useState(() => loadFavorites())
@@ -59,11 +104,10 @@ function FlashcardApp() {
     setDeck(filterCards({ subject, favoritesOnly, favorites, query }))
     setIndex(0)
     setFlipped(false)
-    // favorites intentionally omitted: starring should not reset position
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subject, favoritesOnly, query])
 
-  // In favorites-only view, drop cards that were unfavorited (keep subject filter)
+  // In favorites-only view, drop cards that were unfavorited
   useEffect(() => {
     if (favoritesRef.current === favorites) return
     favoritesRef.current = favorites
@@ -81,6 +125,20 @@ function FlashcardApp() {
       setFlipped(false)
     }
   }, [deck, index])
+
+  // Jump from quiz wrong answers → matching study card
+  useEffect(() => {
+    if (!jumpToConceptId) return
+
+    setFavoritesOnly(false)
+    setQuery('')
+    setSubject('all')
+    setDeck(cardsData)
+    const i = cardsData.findIndex((c) => c.id === jumpToConceptId)
+    setIndex(i >= 0 ? i : 0)
+    setFlipped(false)
+    onJumpHandled?.()
+  }, [jumpToConceptId, onJumpHandled])
 
   const current = deck[index] ?? null
   const favorited = current ? favorites.has(current.id) : false
@@ -136,7 +194,6 @@ function FlashcardApp() {
         e.preventDefault()
         goNext()
       } else if (e.key === ' ' || e.key === 'Enter') {
-        // Don't steal Enter from buttons (except we still want flip on bare Enter)
         if (tag === 'BUTTON' && e.key === 'Enter') return
         e.preventDefault()
         toggleFlip()
@@ -154,7 +211,7 @@ function FlashcardApp() {
   const emptySearch = !emptyFavorites && query.trim() && deck.length === 0
 
   return (
-    <div className="app">
+    <>
       <header className="top">
         <div className="brand-row">
           <div className="brand">
@@ -248,6 +305,6 @@ function FlashcardApp() {
         canNavigate={canNavigate}
         hasCard={Boolean(current)}
       />
-    </div>
+    </>
   )
 }

@@ -14,10 +14,37 @@
     transparent;
 }
 
+.mode-tabs {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  padding:
+    calc(0.55rem + var(--safe-top)) 0.85rem 0.35rem;
+}
+
+.mode-tab {
+  min-height: 46px;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(26, 35, 50, 0.12);
+  background: rgba(255, 255, 255, 0.72);
+  color: #475569;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.mode-tab.active {
+  background: #1a2332;
+  border-color: #1a2332;
+  color: #fff;
+}
+
 .top {
   flex-shrink: 0;
-  padding:
-    calc(0.7rem + var(--safe-top)) 0.85rem 0.55rem;
+  padding: 0.45rem 0.85rem 0.55rem;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -226,6 +253,11 @@
     border-left: 1px solid rgba(26, 35, 50, 0.06);
     border-right: 1px solid rgba(26, 35, 50, 0.06);
     box-shadow: 0 0 60px rgba(26, 35, 50, 0.06);
+  }
+
+  .mode-tabs {
+    padding-left: 1.15rem;
+    padding-right: 1.15rem;
   }
 
   .top {
